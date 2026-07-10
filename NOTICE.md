@@ -1,0 +1,13 @@
+# Third-party news sources
+
+WaitWisdom can retrieve headline metadata from third-party services selected by the user:
+
+- Hacker News API: <https://github.com/HackerNews/API>
+- BBC Technology RSS: <https://feeds.bbci.co.uk/news/technology/rss.xml>
+- Ars Technica RSS feeds: <https://arstechnica.com/rss-feeds/>
+- TechCrunch RSS: <https://techcrunch.com/feed/>
+- TechCrunch RSS terms: <https://techcrunch.com/rss-terms-of-use/>
+
+Headlines, publisher names, and linked articles are not part of the WaitWisdom MIT license. They remain subject to their owners' rights and terms. WaitWisdom displays source attribution and makes each article link available with `waitwisdom current`.
+
+WaitWisdom is not affiliated with or endorsed by Anthropic, Y Combinator, the BBC, Ars Technica, TechCrunch, or any publisher reached through these feeds.

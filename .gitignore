@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+.nerd/
+*.tgz
+.DS_Store
+*.log
