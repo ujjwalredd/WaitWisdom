@@ -1,6 +1,6 @@
 {
   "name": "waitwisdom",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Fresh technology headlines in Claude Code wait states, with zero model-token usage.",
   "author": "Ujjwal Reddy K S",
   "repository": {

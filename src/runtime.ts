@@ -183,18 +183,21 @@ export async function activateFromCache(paths: AppPaths): Promise<number> {
   const active = chooseActive(candidates, state, config);
   if (active.length === 0) return 0;
   const tips = active.map(formatHeadline);
-  await withFileLock(paths.settingsLockPath, async () => {
-    await compareAndSwapText(paths.settingsPath, (current) =>
-      activateSettings(current, tips, state.lastManagedTips, config.includeDefaultTips)
-    );
-  });
-  await updateState(paths.statePath, paths.stateLockPath, (latest) => ({
-    ...latest,
-    lastActivatedAt: new Date().toISOString(),
-    seenHeadlineIds: mergeSeen(latest.seenHeadlineIds, active.map((item) => item.id)),
-    lastManagedTips: tips,
-    activeHeadlines: active
-  }));
+  const activatedAt = new Date().toISOString();
+  await Promise.all([
+    withFileLock(paths.settingsLockPath, async () => {
+      await compareAndSwapText(paths.settingsPath, (current) =>
+        activateSettings(current, tips, state.lastManagedTips, config.includeDefaultTips)
+      );
+    }),
+    updateState(paths.statePath, paths.stateLockPath, (latest) => ({
+      ...latest,
+      lastActivatedAt: activatedAt,
+      seenHeadlineIds: mergeSeen(latest.seenHeadlineIds, active.map((item) => item.id)),
+      lastManagedTips: tips,
+      activeHeadlines: active
+    }))
+  ]);
   return active.length;
 }
 
