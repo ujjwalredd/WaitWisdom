@@ -6,6 +6,8 @@ WaitWisdom puts current technology headlines directly in Claude Code's normal wa
 Meta's new AI chips will begin production in September — TechCrunch
 ```
 
+![WaitWisdom showing a current Ars Technica headline in the Claude Code spinner](./Image.png)
+
 It shows only the original headline and source. It does not summarize, rewrite, rank with AI, call Anthropic, inspect conversations, or consume model tokens.
 
 ## Requirements
