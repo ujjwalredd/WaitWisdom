@@ -55,10 +55,14 @@ export async function writeJson(path: string, value: unknown): Promise<void> {
 
 export async function withFileLock<T>(
   lockPath: string,
-  operation: () => Promise<T>
+  operation: () => Promise<T>,
+  options: { staleMs?: number; retries?: number; retryMs?: number } = {}
 ): Promise<T> {
+  const staleMs = options.staleMs ?? LOCK_STALE_MS;
+  const retries = options.retries ?? LOCK_RETRIES;
+  const retryMs = options.retryMs ?? LOCK_RETRY_MS;
   await mkdir(dirname(lockPath), { recursive: true, mode: 0o700 });
-  for (let attempt = 0; attempt < LOCK_RETRIES; attempt += 1) {
+  for (let attempt = 0; attempt < retries; attempt += 1) {
     try {
       const handle = await open(lockPath, "wx", 0o600);
       try {
@@ -72,14 +76,14 @@ export async function withFileLock<T>(
       if (!isNodeError(error, "EEXIST")) throw error;
       try {
         const info = await stat(lockPath);
-        if (Date.now() - info.mtimeMs > LOCK_STALE_MS) {
+        if (Date.now() - info.mtimeMs > staleMs) {
           await rm(lockPath, { force: true });
           continue;
         }
       } catch (statError) {
         if (!isNodeError(statError, "ENOENT")) throw statError;
       }
-      await delay(LOCK_RETRY_MS);
+      await delay(retryMs);
     }
   }
   throw new Error(`Timed out waiting for lock: ${lockPath}`);

@@ -7,7 +7,9 @@
 - News hosts are compiled into an allowlist and must use HTTPS.
 - Redirects are limited and every destination is checked against the allowlist.
 - Responses are time-limited and size-bounded before parsing.
-- XML document types and entity declarations are rejected.
+- XML document types and entity declarations outside inert CDATA are rejected.
+- Cache validators are length-bounded and reject controls before storage or reuse as request headers.
+- Concurrent refreshes use a private lock, and partial failures retain each source's last valid data.
 - Headlines are display-only and cannot become shell arguments or hook commands.
 - Settings writes use a private lock, compare-and-swap check, same-directory temporary file, and atomic rename.
 - Internal session commands intentionally produce no output, including on failure.

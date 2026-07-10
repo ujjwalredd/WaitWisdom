@@ -1,6 +1,6 @@
 import { access } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { SOURCE_IDS, type SourceId } from "./constants.js";
+import { SOURCE_DEFINITIONS, SOURCE_IDS, type SourceId } from "./sources.js";
 import { loadConfig, saveConfig } from "./config.js";
 import { readJsonIfExists, readTextIfExists } from "./io.js";
 import { getPaths } from "./paths.js";
@@ -9,6 +9,7 @@ import { loadState } from "./state.js";
 import type { InstallSnapshot, WaitWisdomConfig } from "./types.js";
 import {
   activateFromCache,
+  cacheHeadlineCount,
   install,
   loadCache,
   refresh,
@@ -42,7 +43,10 @@ export async function runCommand(argv: string[]): Promise<number> {
     }
     case "refresh": {
       const result = await refresh(paths);
-      console.log(`Fetched ${result.fetched} headlines; activated ${result.active}.`);
+      console.log(
+        `Fetched ${result.fetched} headlines from ${result.updatedSources} source(s); ` +
+          `${result.notModifiedSources} unchanged; activated ${result.active}.`
+      );
       printWarnings(result.warnings);
       return 0;
     }
@@ -60,6 +64,23 @@ export async function runCommand(argv: string[]): Promise<number> {
       });
       return 0;
     }
+    case "sources": {
+      const [config, cache] = await Promise.all([
+        loadConfig(paths.configPath),
+        loadCache(paths.cachePath)
+      ]);
+      const enabled = new Set(config.sources);
+      for (const source of SOURCE_DEFINITIONS) {
+        const entry = cache?.sources[source.id];
+        const status = !entry ? "never checked" : entry.lastError ? `error: ${entry.lastError}` : "ok";
+        console.log(
+          `${enabled.has(source.id) ? "enabled " : "disabled"} ${source.id} | ` +
+            `${source.name} | ${entry?.headlines.length ?? 0} cached | ` +
+            `${entry?.lastUpdatedAt ?? "never"} | ${status}`
+        );
+      }
+      return 0;
+    }
     case "status": {
       const [state, config, cache, settings] = await Promise.all([
         loadState(paths.statePath),
@@ -68,9 +89,15 @@ export async function runCommand(argv: string[]): Promise<number> {
         readTextIfExists(paths.settingsPath)
       ]);
       const inspection = inspectSettings(settings);
+      const enabledEntries = config.sources.map((sourceId) => cache?.sources[sourceId]);
+      const healthySources = enabledEntries.filter(
+        (entry) => entry && entry.lastError === null
+      ).length;
       console.log(`Installed: ${state.installedAt ? "yes" : "no"}`);
       console.log(`Sources: ${config.sources.join(", ")}`);
-      console.log(`Cached headlines: ${cache?.headlines.length ?? 0}`);
+      console.log(`Source health: ${healthySources}/${config.sources.length} healthy`);
+      console.log(`Refresh interval: ${config.refreshIntervalMinutes} minute(s)`);
+      console.log(`Cached headlines: ${cacheHeadlineCount(cache, config.sources)}`);
       console.log(`Active headlines: ${state.activeHeadlines.length}`);
       console.log(`Last refresh: ${state.lastRefreshAt ?? "never"}`);
       console.log(`Last refresh error: ${state.lastRefreshError ?? "none"}`);
@@ -98,7 +125,7 @@ export async function runCommand(argv: string[]): Promise<number> {
       await activateFromCache(paths);
       return 0;
     case "session-refresh":
-      await refresh(paths);
+      await refresh(paths, fetch, true, false);
       return 0;
     case "version":
     case "--version":
@@ -124,6 +151,7 @@ async function configure(args: string[]): Promise<number> {
       headlines: { type: "string" },
       "max-length": { type: "string" },
       "max-age-hours": { type: "string" },
+      "refresh-minutes": { type: "string" },
       refresh: { type: "string" },
       "include-default-tips": { type: "string" }
     }
@@ -146,6 +174,9 @@ async function configure(args: string[]): Promise<number> {
     maxAgeHours: parsed.values["max-age-hours"]
       ? parseInteger(parsed.values["max-age-hours"], "max-age-hours")
       : current.maxAgeHours,
+    refreshIntervalMinutes: parsed.values["refresh-minutes"]
+      ? parseInteger(parsed.values["refresh-minutes"], "refresh-minutes")
+      : current.refreshIntervalMinutes,
     refreshOnSessionStart: parsed.values.refresh
       ? parseBoolean(parsed.values.refresh, "refresh")
       : current.refreshOnSessionStart,
@@ -255,9 +286,11 @@ Commands:
   waitwisdom uninstall [--keep-cache]
   waitwisdom refresh
   waitwisdom config [--sources LIST] [--headlines N] [--max-length N]
-                    [--max-age-hours N] [--refresh true|false]
+                    [--max-age-hours N] [--refresh-minutes N]
+                    [--refresh true|false]
                     [--include-default-tips true|false]
   waitwisdom current
+  waitwisdom sources
   waitwisdom status
   waitwisdom doctor [--repair]
   npx waitwisdom@latest upgrade

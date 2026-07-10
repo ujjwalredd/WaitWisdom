@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Headline } from "./types.js";
-import type { SourceId } from "./constants.js";
+import type { SourceId } from "./sources.js";
 
 const UNSAFE_UNICODE = /[\p{Cc}\p{Cf}\p{Cs}]/u;
 const TAG = /<[^>]*>/g;
@@ -99,7 +99,11 @@ export function selectHeadlines(
   const seen = new Set(seenIds);
   const fresh = sorted.filter((item) => !seen.has(item.id));
   const repeated = sorted.filter((item) => seen.has(item.id));
-  return [...fresh, ...repeated].slice(0, count);
+  const selected = balancedByProvider(fresh, count);
+  if (selected.length < count) {
+    selected.push(...balancedByProvider(repeated, count - selected.length));
+  }
+  return selected;
 }
 
 export function normalizeForDedup(value: string): string {
@@ -125,6 +129,35 @@ export function decodeXmlEntities(value: string): string {
     }
     return named[entity.toLowerCase()] ?? match;
   });
+}
+
+function balancedByProvider(headlines: Headline[], count: number): Headline[] {
+  const queues = new Map<SourceId, Headline[]>();
+  for (const headline of headlines) {
+    const queue = queues.get(headline.provider) ?? [];
+    queue.push(headline);
+    queues.set(headline.provider, queue);
+  }
+  const providers = [...queues.keys()].sort((left, right) => {
+    const leftDate = queues.get(left)?.[0]?.publishedAt ?? "";
+    const rightDate = queues.get(right)?.[0]?.publishedAt ?? "";
+    return rightDate.localeCompare(leftDate) || left.localeCompare(right);
+  });
+  const selected: Headline[] = [];
+  let round = 0;
+  while (selected.length < count) {
+    let added = false;
+    for (const provider of providers) {
+      const item = queues.get(provider)?.[round];
+      if (!item) continue;
+      selected.push(item);
+      added = true;
+      if (selected.length === count) break;
+    }
+    if (!added) break;
+    round += 1;
+  }
+  return selected;
 }
 
 function safeArticleUrl(value: string): string | null {

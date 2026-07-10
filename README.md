@@ -3,7 +3,7 @@
 WaitWisdom puts current technology headlines directly in Claude Code's normal wait-state spinner:
 
 ```text
-Patch for Windows Defender 0-day could allow attackers to fill hard di sk - Ars Technica..
+Patch for Windows Defender 0-day could allow attackers to fill hard disk — Ars Technica
 ```
 
 ![WaitWisdom showing a current Ars Technica headline in the Claude Code spinner](./Image.png)
@@ -30,7 +30,7 @@ waitwisdom install
 Or run it without a global package installation:
 
 ```bash
-npx waitwisdom install
+npx waitwisdom@latest install
 ```
 
 When using the `npx` form, prefix later maintenance commands with `npx` as well.
@@ -49,7 +49,7 @@ npx waitwisdom install --dry-run
 
 ## How freshness works
 
-At session start, a silent local hook immediately selects up to 25 unseen cached headlines. A second asynchronous hook fetches current stories and updates the spinner for subsequent waits without blocking Claude.
+At session start, a silent local hook immediately selects up to 25 unseen cached headlines. A second asynchronous hook checks for updates without blocking Claude. Session refreshes run at most once every ten minutes and use ETags or Last-Modified dates when publishers provide them. `waitwisdom refresh` always forces an immediate check.
 
 Default sources:
 
@@ -57,8 +57,14 @@ Default sources:
 - BBC Technology RSS
 - Ars Technica Technology Lab RSS
 - TechCrunch RSS
+- The Verge Atom feed
+- MIT Technology Review RSS
+- InfoQ Software Development RSS
+- GitHub Blog RSS
+- Cloudflare Blog RSS
+- BBC Science & Environment RSS
 
-Stories are ordered by publication time, normalized to remove duplicates, limited to the configured age window, and filtered to fit the spinner. If every source is offline, the last valid cache remains active.
+Stories are normalized to remove duplicates, limited to 24 hours by default, and filtered to fit the spinner. WaitWisdom selects unseen stories in source-balanced rounds so one high-volume publisher cannot dominate. A failed or unchanged source retains its previous valid cache, but headlines older than the configured cutoff are never displayed.
 
 WaitWisdom stores full article links, but does not put long URLs in the spinner. Run `waitwisdom current` to see and open the links. Always follow the publisher's terms when using its feed.
 
@@ -67,6 +73,7 @@ WaitWisdom stores full article links, but does not put long URLs in the spinner.
 ```bash
 waitwisdom refresh
 waitwisdom current
+waitwisdom sources
 waitwisdom status
 waitwisdom doctor
 waitwisdom doctor --repair
@@ -82,10 +89,13 @@ waitwisdom config \
   --sources hacker-news,bbc-technology,ars-technica \
   --headlines 20 \
   --max-length 160 \
-  --max-age-hours 24
+  --max-age-hours 24 \
+  --refresh-minutes 10
 ```
 
 Use `waitwisdom config --refresh false` to stop automatic network refreshes. Manual `waitwisdom refresh` still works.
+
+Existing v1.0 installations whose source list still matches the original four defaults receive all ten sources on upgrade. Customized source lists and existing freshness settings are preserved.
 
 ## Privacy and token usage
 
@@ -108,8 +118,11 @@ This removes only WaitWisdom's marked hooks and managed headlines, then restores
 ```bash
 npm install
 npm run check
+npm run check:feeds
 npm pack --dry-run
 ```
+
+`check:feeds` is a bounded live smoke test and is intentionally separate from fixture-based CI so temporary publisher downtime cannot make normal builds flaky.
 
 See [NEWS_POLICY.md](NEWS_POLICY.md), [NOTICE.md](NOTICE.md), and [SECURITY.md](SECURITY.md).
 

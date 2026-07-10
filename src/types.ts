@@ -1,4 +1,4 @@
-import type { SourceId } from "./constants.js";
+import type { SourceId } from "./sources.js";
 
 export interface Headline {
   id: string;
@@ -11,13 +11,28 @@ export interface Headline {
 }
 
 export interface WaitWisdomConfig {
-  schemaVersion: 1;
+  schemaVersion: 2;
   sources: SourceId[];
   headlineCount: number;
   maxDisplayLength: number;
   maxAgeHours: number;
   refreshOnSessionStart: boolean;
+  refreshIntervalMinutes: number;
   includeDefaultTips: boolean;
+}
+
+export interface SourceCacheEntry {
+  lastCheckedAt: string | null;
+  lastUpdatedAt: string | null;
+  etag?: string;
+  lastModified?: string;
+  lastError: string | null;
+  headlines: Headline[];
+}
+
+export interface HeadlineCache {
+  schemaVersion: 2;
+  sources: Partial<Record<SourceId, SourceCacheEntry>>;
 }
 
 export interface InstallSnapshot {

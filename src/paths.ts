@@ -13,6 +13,7 @@ export interface AppPaths {
   runnerPath: string;
   settingsLockPath: string;
   stateLockPath: string;
+  refreshLockPath: string;
 }
 
 export function getPaths(env: NodeJS.ProcessEnv = process.env): AppPaths {
@@ -30,7 +31,8 @@ export function getPaths(env: NodeJS.ProcessEnv = process.env): AppPaths {
     cachePath: join(appHome, "headlines.cache.json"),
     runnerPath: join(appHome, "runner.mjs"),
     settingsLockPath: join(appHome, "settings.lock"),
-    stateLockPath: join(appHome, "state.lock")
+    stateLockPath: join(appHome, "state.lock"),
+    refreshLockPath: join(appHome, "refresh.lock")
   };
 }
 

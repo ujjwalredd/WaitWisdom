@@ -15,7 +15,7 @@ await build({
   sourcemap: false,
   banner: { js: "#!/usr/bin/env node" },
   define: {
-    __WAITWISDOM_VERSION__: JSON.stringify(process.env.npm_package_version ?? "1.0.0")
+    __WAITWISDOM_VERSION__: JSON.stringify(process.env.npm_package_version ?? "1.1.0")
   }
 });
 await chmod("dist/cli.mjs", 0o755);

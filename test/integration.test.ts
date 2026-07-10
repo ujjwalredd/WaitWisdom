@@ -5,7 +5,8 @@ import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPaths } from "../src/paths.js";
 import { saveConfig, DEFAULT_CONFIG } from "../src/config.js";
-import { install, loadCache, uninstall } from "../src/runtime.js";
+import { cachedHeadlines, install, loadCache, uninstall } from "../src/runtime.js";
+import { SOURCE_IDS } from "../src/sources.js";
 import { inspectSettings, parseSettings } from "../src/settings.js";
 
 const roots: string[] = [];
@@ -42,7 +43,9 @@ describe("installation lifecycle", () => {
       <item><title>AI platform releases secure API</title><link>https://example.com/one</link><pubDate>${now}</pubDate></item>
       <item><title>Linux project publishes new version</title><link>https://example.com/two</link><pubDate>${now}</pubDate></item>
     </channel></rss>`;
-    const mocked = vi.fn<typeof fetch>().mockResolvedValue(new Response(rss));
+    const mocked = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(rss, { headers: { "content-type": "application/rss+xml" } })
+    );
     await install(paths, {
       dryRun: false,
       fetchImpl: mocked,
@@ -67,6 +70,23 @@ describe("installation lifecycle", () => {
     expect(hook.stdout).toBe("");
     expect(hook.stderr).toBe("");
 
+    const refreshHook = spawnSync(
+      process.execPath,
+      [paths.runnerPath, "session-refresh", "--waitwisdom-managed=v1"],
+      { env, encoding: "utf8", timeout: 2_000 }
+    );
+    expect(refreshHook.status).toBe(0);
+    expect(refreshHook.stdout).toBe("");
+    expect(refreshHook.stderr).toBe("");
+
+    const sources = spawnSync(process.execPath, [paths.runnerPath, "sources"], {
+      env,
+      encoding: "utf8",
+      timeout: 2_000
+    });
+    expect(sources.status).toBe(0);
+    expect(sources.stdout).toContain("enabled  bbc-technology");
+
     await uninstall(paths, false);
     const restored = parseSettings(await readFile(settingsPath, "utf8"));
     expect(restored).toEqual({ theme: "dark", spinnerTipsEnabled: false });
@@ -88,6 +108,7 @@ describe("installation lifecycle", () => {
         provider: "hacker-news"
       }]
     }));
-    expect((await loadCache(cachePath))?.headlines).toEqual([]);
+    const cache = await loadCache(cachePath);
+    expect(cache && cachedHeadlines(cache, SOURCE_IDS)).toEqual([]);
   });
 });
