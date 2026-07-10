@@ -3,7 +3,7 @@
 WaitWisdom puts current technology headlines directly in Claude Code's normal wait-state spinner:
 
 ```text
-Patch for Windows Defender 0-day could allow attackers to fill hard di sk - Ars Technica...
+Patch for Windows Defender 0-day could allow attackers to fill hard di sk - Ars Technica..
 ```
 
 ![WaitWisdom showing a current Ars Technica headline in the Claude Code spinner](./Image.png)
